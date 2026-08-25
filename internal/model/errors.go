@@ -7,6 +7,7 @@ var (
 	ErrPumpFaulted    = errors.New("pump is faulted")
 	ErrZoneNotFound   = errors.New("zone not registered")
 	ErrNotRunning     = errors.New("pump is not running")
+	ErrManualOverride = errors.New("pump under manual override")
 	ErrTimeout        = errors.New("operation timed out")
 	ErrRestoreFailed  = errors.New("restore writeback failed")
 	ErrLevelNotReached = errors.New("tank level not reached")

@@ -129,6 +129,10 @@ func (c *Controller) SetSpeed(id string, speed float64) error {
 	if !st.status.Running {
 		return model.ErrNotRunning
 	}
+	// 自动供水不得覆盖维修工的就地操作：手动期间由自动路径下发的转速一律让开。
+	if c.manual[id] {
+		return model.ErrManualOverride
+	}
 	speed = clamp(speed, 0, 1)
 	if err := c.driver.SetSpeed(id, speed); err != nil {
 		return fmt.Errorf("set speed pump %s: %w", id, err)
@@ -199,6 +203,12 @@ func (c *Controller) Recover(snapshot map[string]model.PumpStatus) error {
 		existing.status = status
 		existing.adjusting = false
 		existing.stable = false
+		// 恢复持久化状态时同步手动标记，避免重启后自动供水再次覆盖就地操作的手动泵。
+		if status.Mode == model.PumpManual {
+			c.manual[id] = true
+		} else {
+			delete(c.manual, id)
+		}
 	}
 	return nil
 }

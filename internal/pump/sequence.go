@@ -27,12 +27,16 @@ func (c *Controller) ApplyManual(id string, manual bool) error {
 		return model.ErrPumpNotFound
 	}
 	if manual {
+		// 维修工就地操作：同步手动状态给自动供水，使其让开、不再覆盖手动指令。
+		c.manual[id] = true
 		st.status.Mode = model.PumpManual
 		if st.status.Running {
 			_ = c.driver.SetSpeed(id, 0)
 			st.status.Speed = 0
 		}
 	} else {
+		// 退出就地操作：撤销手动状态，自动供水恢复可驱动。
+		delete(c.manual, id)
 		if st.status.Mode == model.PumpManual {
 			st.status.Mode = model.PumpAuto
 		}

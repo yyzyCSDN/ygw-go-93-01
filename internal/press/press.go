@@ -1,6 +1,7 @@
 package press
 
 import (
+	"errors"
 	"fmt"
 	"sync"
 
@@ -105,7 +106,14 @@ func (c *Controller) Drive(zoneName string, speed float64) error {
 		if !st.Running {
 			continue
 		}
+		// 维修工就地操作的手动泵：自动供水让开、跳过该泵，继续驱动其余自动泵。
+		if drivable, _ := c.pumps.AutoDrivable(id); !drivable {
+			continue
+		}
 		if err := c.pumps.SetSpeed(id, speed); err != nil {
+			if errors.Is(err, model.ErrManualOverride) {
+				continue
+			}
 			return fmt.Errorf("drive pump %s: %w", id, err)
 		}
 	}
