@@ -115,6 +115,10 @@ func (c *Controller) WaitStable(ctx context.Context, id string, target float64, 
 	for {
 		select {
 		case <-waitCtx.Done():
+			c.mu.Lock()
+			st.adjusting = false
+			st.stable = false
+			c.mu.Unlock()
 			return model.ErrTimeout
 		case <-ticker.C:
 			if c.withinBand(id, target) {
