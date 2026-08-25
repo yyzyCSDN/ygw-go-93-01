@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WaterBoosterControl 控制台</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 24px; background: #f5f7fa; color: #1f2937; }
+    h1 { font-size: 20px; }
+    table { border-collapse: collapse; width: 100%; background: #fff; }
+    th, td { border: 1px solid #e5e7eb; padding: 8px 12px; text-align: left; font-size: 14px; }
+    th { background: #eef2f7; }
+    .card { background: #fff; border: 1px solid #e5e7eb; border-radius: 8px; padding: 16px; margin-bottom: 16px; }
+    .row { display: flex; gap: 16px; flex-wrap: wrap; }
+  </style>
+</head>
+<body>
+  <h1>高楼二次供水加压泵组控制系统</h1>
+  <div class="card">
+    <div class="row">
+      <span>健康状态：<strong id="healthy">-</strong></span>
+      <span>运行泵数：<strong id="ready">-</strong></span>
+      <span>校验和：<strong id="checksum">-</strong></span>
+    </div>
+  </div>
+  <div class="card">
+    <h2>泵组</h2>
+    <table>
+      <thead><tr><th>ID</th><th>分区</th><th>模式</th><th>运行</th><th>转速</th><th>故障</th></tr></thead>
+      <tbody id="pumps"></tbody>
+    </table>
+  </div>
+  <div class="card">
+    <h2>分区压力</h2>
+    <table>
+      <thead><tr><th>分区</th><th>目标压力</th><th>当前压力</th></tr></thead>
+      <tbody id="zones"></tbody>
+    </table>
+  </div>
+  <script>
+    async function refresh() {
+      try {
+        const res = await fetch('/api/v1/status');
+        const data = await res.json();
+        document.getElementById('healthy').textContent = data.healthy ? '正常' : '异常';
+        document.getElementById('ready').textContent = data.ready;
+        document.getElementById('checksum').textContent = data.pumps_checksum;
+        const pumps = document.getElementById('pumps');
+        pumps.innerHTML = '';
+        for (const p of data.pumps) {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `<td>${p.id}</td><td>${p.zone}</td><td>${p.mode}</td><td>${p.running}</td><td>${p.speed}</td><td>${p.faulted}</td>`;
+          pumps.appendChild(tr);
+        }
+        const zones = document.getElementById('zones');
+        zones.innerHTML = '';
+        for (const z of data.zones) {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `<td>${z.name}</td><td>${z.target}</td><td>${z.pressure}</td>`;
+          zones.appendChild(tr);
+        }
+      } catch (err) {
+        console.error(err);
+      }
+    }
+    refresh();
+    setInterval(refresh, 2000);
+  </script>
+</body>
+</html>
